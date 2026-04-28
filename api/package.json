@@ -1,0 +1,11 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'API not scaffolded yet'",
+    "build": "echo 'API not scaffolded yet'",
+    "lint": "echo 'API not scaffolded yet'",
+    "typecheck": "echo 'API not scaffolded yet'"
+  }
+}
