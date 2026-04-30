@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  deviceId  String   @unique
+  email     String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  devices       Device[]
+  networks      Network[]
+  speedTests    SpeedTest[]
+  alerts        Alert[]
+  entitlements  Entitlement[]
+  iapEvents     IapEvent[]
+  refreshTokens RefreshToken[]
+}
+
+model Device {
+  id          String   @id @default(uuid())
+  userId      String
+  fingerprint String
+  platform    String   // "ios" | "android"
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Network {
+  id        String   @id @default(uuid())
+  userId    String
+  ssid      String
+  bssid     String
+  lastSeen  DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SpeedTest {
+  id        String   @id @default(uuid())
+  userId    String
+  ssid      String
+  download  Float
+  upload    Float
+  latency   Float
+  jitter    Float
+  timestamp DateTime
+  r2Key     String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Alert {
+  id        String    @id @default(uuid())
+  userId    String
+  deviceId  String
+  type      String    // "new_device" | "untrusted_device"
+  seenAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Entitlement {
+  id        String    @id @default(uuid())
+  userId    String
+  tier      String    @default("free") // "free" | "premium"
+  expiresAt DateTime?
+  source    String    // "apple" | "google" | "manual"
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source])
+}
+
+model IapEvent {
+  id             String   @id @default(uuid())
+  idempotencyKey String   @unique
+  userId         String
+  platform       String   // "apple" | "google"
+  eventType      String   // "purchase" | "renewal" | "cancellation" | "refund" | "grace_period"
+  rawPayload     Json
+  processedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RouterVendor {
+  id          String   @id @default(uuid())
+  name        String
+  ouiPrefixes String[] // e.g. ["A4:C3:F0", "B0:4E:26"]
+  createdAt   DateTime @default(now())
+
+  blockGuides BlockGuide[]
+}
+
+model BlockGuide {
+  id             String   @id @default(uuid())
+  routerVendorId String
+  title          String
+  steps          Json     // [{ order, instruction, imageUrl? }]
+  adminUrl       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  routerVendor RouterVendor @relation(fields: [routerVendorId], references: [id], onDelete: Cascade)
+}
+
+model MagicLinkToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  email     String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
